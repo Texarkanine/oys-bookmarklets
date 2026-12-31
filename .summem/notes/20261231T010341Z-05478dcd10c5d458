@@ -1,0 +1,1 @@
+Playwright evaluate() calls a function-valued expression; assert 'el.oncopy === null', not the property, or tests pass falsely.
