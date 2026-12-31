@@ -1,6 +1,6 @@
 # disable-focus-api
 
-Stops the page from knowing when you switch to another tab or window.
+Hides most signs that you switched to another tab or window.
 
 ## What it does
 
