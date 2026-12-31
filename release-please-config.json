@@ -19,6 +19,12 @@
         "bookmarklets/allow-right-click/.summem"
       ]
     },
+    "bookmarklets/allow-text-selection": {
+      "component": "allow-text-selection",
+      "exclude-paths": [
+        "bookmarklets/allow-text-selection/.summem"
+      ]
+    },
     "bookmarklets/enable-gdocs-copy": {
       "component": "enable-gdocs-copy",
       "exclude-paths": [

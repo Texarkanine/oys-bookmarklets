@@ -1,0 +1,1 @@
+Tests: under a require-trusted-types-for CSP, Chromium blocks run()'s javascript: navigation; page.evaluate the source (real bookmark clicks are not blocked).
