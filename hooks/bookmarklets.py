@@ -42,7 +42,7 @@ def _read_readme(folder):
     readme = folder / "README.md"
     if not readme.is_file():
         raise BuildError(f"{folder.name}: no README.md")
-    match = re.match(r"# (.+)\n\n((?:.+\n?)+)(.*)", readme.read_text(encoding="utf-8"), re.S)
+    match = re.match(r"# ([^\n]+)\n\n((?:[^\n]+\n?)+)(.*)", readme.read_text(encoding="utf-8"), re.S)
     if not match:
         raise BuildError(f"{folder.name}: README.md must start with '# Title', a blank line, and a summary")
     title, summary, body = match.groups()

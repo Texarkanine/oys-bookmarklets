@@ -90,3 +90,9 @@ def test_every_folder_is_registered_for_release():
     for name in names:
         assert config["packages"][f"bookmarklets/{name}"]["component"] == name
         assert (hook.ROOT / "bookmarklets" / name / ".summem" / "config.toml").is_file()
+
+
+def test_summary_is_only_the_first_paragraph(tmp_path):
+    make(tmp_path, "a", {"a.js": "1"}, readme="# a\n\nFirst\nparagraph.\n\n## More\n\n- one\n- two\n")
+    found = load(tmp_path)["a"]
+    assert (found.summary, found.body) == ("First paragraph.", "## More\n\n- one\n- two")
