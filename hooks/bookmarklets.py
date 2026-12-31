@@ -51,10 +51,15 @@ class Bookmarklet:
             parts.append(released[1])
         return "_".join(parts)  # no spaces: Chromium shows them as %20
 
+    @property
+    def header(self):
+        """The comment that opens both the bookmark URL and the Source block."""
+        return f"/*{self.stamp}_{SITE_URL}bookmarklets/{self.name}/_*/"
+
 
 def to_url(item, source):
     # The stamp stays unencoded so it can be read in the browser's "edit bookmark" box.
-    return f"javascript:/*{item.stamp}_{SITE_URL}bookmarklets/{item.name}/_*/" + quote(source, safe="!'()*-._~")
+    return f"javascript:{item.header}" + quote(source, safe="!'()*-._~")
 
 
 def _git(root, *args):
@@ -180,7 +185,7 @@ def page(item, titles):
         out += ["## Includes", ""] + [f"- [{titles[m]}](../{m}/index.md)" for m in item.members] + [""]
     for browser, source in item.variants.items():
         heading = "Source" if browser is None else f"Source for {BROWSERS[browser]}"
-        out += [f"## {heading}", "", "````javascript", source.rstrip("\n"), "````", ""]
+        out += [f"## {heading}", "", "````javascript", item.header, source.rstrip("\n"), "````", ""]
     return "\n".join(out)
 
 

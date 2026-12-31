@@ -31,6 +31,14 @@ def test_url_is_a_readable_stamp_then_the_encoded_source():
     assert " " not in url
 
 
+def test_source_block_is_what_the_button_runs(tmp_path):
+    make(tmp_path, "a", {"a.js": "A()\n"})
+    item = load(tmp_path)["a"]
+    block = hook.page(item, {"a": "a"}).split("````javascript\n")[1].split("\n````")[0]
+    header, code = block.split("\n", 1)
+    assert hook.to_url(item, item.variants[None]) == f"javascript:{header}" + hook.quote(code + "\n", safe="!'()*-._~")
+
+
 def test_every_variant_button_is_stamped(tmp_path):
     make(tmp_path, "a", {"a-firefox.js": "F()", "a-chrome.js": "C()"})
     (tmp_path / ".release-please-manifest.json").write_text(json.dumps({"bookmarklets/a": "1.2.0"}))
