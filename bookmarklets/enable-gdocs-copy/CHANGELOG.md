@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.1.1](https://github.com/Texarkanine/oys-bookmarklets/compare/enable-gdocs-copy-v1.1.0...enable-gdocs-copy-v1.1.1) (2026-12-31)
+
+
+### Bug Fixes
+
+* **enable-gdocs-copy:** open the plain view and unlock selecting and copying in one click ([#20](https://github.com/Texarkanine/oys-bookmarklets/issues/20)) ([e352f17](https://github.com/Texarkanine/oys-bookmarklets/commit/e352f17c62013128389bc3596f3021d16474747f))
+
 ## [1.1.0](https://github.com/Texarkanine/oys-bookmarklets/compare/enable-gdocs-copy-v1.0.0...enable-gdocs-copy-v1.1.0) (2026-12-31)
 
 
