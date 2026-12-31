@@ -44,17 +44,17 @@ class Bookmarklet:
     @property
     def stamp(self):
         """Name, version and, once released, the release date from the changelog."""
-        parts = [f"{self.name} {self.version or 'unreleased'}"]
+        parts = [self.name, self.version or "unreleased"]
         heading = rf"^## \[?{re.escape(self.version or '')}\b.*\((\d{{4}}-\d\d-\d\d)\)\s*$"
         released = self.version and re.search(heading, self.changelog, re.M)
         if released:
             parts.append(released[1])
-        return " - ".join(parts)
+        return "_".join(parts)  # no spaces: Chromium shows them as %20
 
 
 def to_url(item, source):
     # The stamp stays unencoded so it can be read in the browser's "edit bookmark" box.
-    return f"javascript:/* {item.stamp} - {SITE_URL}bookmarklets/{item.name}/ */" + quote(source, safe="!'()*-._~")
+    return f"javascript:/*{item.stamp}_{SITE_URL}bookmarklets/{item.name}/_*/" + quote(source, safe="!'()*-._~")
 
 
 def _git(root, *args):
@@ -122,7 +122,7 @@ def _combine(bundle, found):
             source = member.variants.get(browser, member.variants.get(None))
             if source is None:
                 raise BuildError(f"{bundle.name}: {member.name} has no script for {browser}")
-            parts.append(f"/* {member.stamp} */\n" + source.rstrip("\n"))
+            parts.append(f"/*{member.stamp}*/\n" + source.rstrip("\n"))
         bundle.variants[browser] = "\n;\n".join(parts) + "\n"
 
 

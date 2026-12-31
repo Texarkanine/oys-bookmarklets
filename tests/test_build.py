@@ -23,17 +23,18 @@ def load(root):
 def test_url_is_a_readable_stamp_then_the_encoded_source():
     source = '(function () {\n  // 100% "quoted" #hash\n  return;\n})();\n'
     url = hook.to_url(hook.Bookmarklet("a-b", "t", "s", "", "1.2.3"), source)
-    prefix = f"javascript:/* a-b 1.2.3 - {hook.SITE_URL}bookmarklets/a-b/ */"
+    prefix = f"javascript:/*a-b_1.2.3_{hook.SITE_URL}bookmarklets/a-b/_*/"
     assert url.startswith(prefix)
     code = url[len(prefix):]
     assert not set(code) & set(' "\n#<>')
     assert unquote(code) == source
+    assert " " not in url
 
 
 def test_every_variant_button_is_stamped(tmp_path):
     make(tmp_path, "a", {"a-firefox.js": "F()", "a-chrome.js": "C()"})
     (tmp_path / ".release-please-manifest.json").write_text(json.dumps({"bookmarklets/a": "1.2.0"}))
-    assert hook.buttons(load(tmp_path)["a"]).count('href="javascript:/* a 1.2.0 - https://') == 2
+    assert hook.buttons(load(tmp_path)["a"]).count('href="javascript:/*a_1.2.0_https://') == 2
 
 
 @pytest.mark.parametrize("heading", [
@@ -42,7 +43,7 @@ def test_every_variant_button_is_stamped(tmp_path):
 ])
 def test_stamp_carries_this_versions_release_date(heading):
     changelog = f"# Changelog\n\n{heading}\n\n## 1.1.0 (2025-05-05)\n"
-    assert hook.Bookmarklet("a", "t", "s", "", "1.2.0", changelog).stamp == "a 1.2.0 - 2026-01-02"
+    assert hook.Bookmarklet("a", "t", "s", "", "1.2.0", changelog).stamp == "a_1.2.0_2026-01-02"
 
 
 def test_site_url_matches_the_site_config():
@@ -79,7 +80,7 @@ def test_bundle_runs_members_in_order(tmp_path):
     bundle = load(tmp_path)["all"]
     assert bundle.members == ["two", "one"]
     assert bundle.variants == {
-        None: "/* two unreleased */\nTWO()\n;\n/* one unreleased */\nONE() // trailing comment\n"}
+        None: "/*two_unreleased*/\nTWO()\n;\n/*one_unreleased*/\nONE() // trailing comment\n"}
 
 
 def test_bundle_splits_per_browser_when_a_member_does(tmp_path):
@@ -87,8 +88,8 @@ def test_bundle_splits_per_browser_when_a_member_does(tmp_path):
     make(tmp_path, "two", {"two-firefox.js": "F()", "two-chrome.js": "C()"})
     make(tmp_path, "all", {"all.bundle": "one\ntwo\n"})
     assert load(tmp_path)["all"].variants == {
-        "chrome": "/* one unreleased */\nONE()\n;\n/* two unreleased */\nC()\n",
-        "firefox": "/* one unreleased */\nONE()\n;\n/* two unreleased */\nF()\n",
+        "chrome": "/*one_unreleased*/\nONE()\n;\n/*two_unreleased*/\nC()\n",
+        "firefox": "/*one_unreleased*/\nONE()\n;\n/*two_unreleased*/\nF()\n",
     }
 
 
@@ -177,5 +178,5 @@ def test_released_bundle_uses_each_members_latest_release(tmp_path):
     (tmp_path / "bookmarklets/one/one.js").write_text("ONE2")
     release(tmp_path, "one-v1.0.1")
     bundle = released(tmp_path)["all"]
-    assert hook.to_url(bundle, "").startswith("javascript:/* all 1.0.0 - https://")
-    assert bundle.variants == {None: "/* one 1.0.1 */\nONE2\n;\n/* two 1.0.0 */\nTWO\n"}
+    assert hook.to_url(bundle, "").startswith("javascript:/*all_1.0.0_https://")
+    assert bundle.variants == {None: "/*one_1.0.1*/\nONE2\n;\n/*two_1.0.0*/\nTWO\n"}
