@@ -1,0 +1,1 @@
+Docs enforces Trusted Types: no innerHTML; style via adoptedStyleSheets. In tests launch javascript: URLs by CDP Page.navigate, since TT blocks location.href.

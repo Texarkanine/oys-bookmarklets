@@ -32,6 +32,12 @@ def run(page, name):
     page.wait_for_timeout(200)
 
 
+def open_bookmark(page, name):
+    """As a bookmark click does: browser-initiated, so Trusted Types lets the javascript: URL run."""
+    page.context.new_cdp_session(page).send("Page.navigate", {"url": URLS[name]})
+    page.wait_for_timeout(200)
+
+
 def test_remember_passwords(page):
     page.set_content('<form autocomplete="off" onsubmit="return false"><input autocomplete="off"></form>')
     run(page, "remember-passwords")
@@ -82,14 +88,60 @@ def test_restore_scroll(page, css):
 def test_enable_gdocs_copy_opens_plain_view(page, path, expected):
     page.route("**/*", lambda r: r.fulfill(body="<p>doc</p>", content_type="text/html"))
     page.goto("https://docs.google.com" + path)
-    run(page, "enable-gdocs-copy")
-    assert page.url == "https://docs.google.com" + expected
+    with page.expect_popup() as popup:
+        open_bookmark(page, "enable-gdocs-copy")
+    popup.value.wait_for_url("https://docs.google.com" + expected)
 
 
 def test_enable_gdocs_copy_elsewhere_says_so(page):
     page.set_content("<p>x</p>")
     run(page, "enable-gdocs-copy")
     assert page.alerts == ["Open a Google Doc first, then run this bookmarklet."]
+
+
+LOCKED = """<style>* { user-select: none }</style><div oncopy="return false"><p>doc</p></div><script>
+  for (const t of ["selectstart", "copy", "contextmenu", "keydown"])
+    document.addEventListener(t, e => e.preventDefault(), true)
+</script>"""
+
+
+def serve_locked(page):
+    csp = {"Content-Security-Policy": "style-src 'none'; require-trusted-types-for 'script'"}
+    page.context.route("**/*", lambda r: r.fulfill(body=LOCKED, content_type="text/html", headers=csp))
+
+
+def assert_unlocked(page):
+    page.wait_for_function("getComputedStyle(document.querySelector('p')).userSelect === 'text'")
+    for event in ("new Event('selectstart'", "new ClipboardEvent('copy'", "new MouseEvent('contextmenu'",
+                  "new KeyboardEvent('keydown'"):
+        assert page.evaluate(
+            f"() => document.querySelector('p').dispatchEvent({event}, {{bubbles: true, cancelable: true}}))"), event
+
+
+def test_enable_gdocs_copy_opens_and_unlocks_in_one_click(page):
+    serve_locked(page)
+    page.goto("https://docs.google.com/document/d/abc/edit")
+    with page.expect_popup() as popup:
+        open_bookmark(page, "enable-gdocs-copy")
+    assert_unlocked(popup.value)
+
+
+def test_enable_gdocs_copy_blocked_popup_uses_same_tab(page):
+    serve_locked(page)
+    page.goto("https://docs.google.com/document/d/abc/edit")
+    page.evaluate("window.open = () => null")
+    open_bookmark(page, "enable-gdocs-copy")
+    page.wait_for_url("https://docs.google.com/document/d/abc/mobilebasic")
+
+
+def test_enable_gdocs_copy_unlocks_plain_view(page):
+    serve_locked(page)
+    url = "https://docs.google.com/document/d/abc/mobilebasic"
+    page.goto(url)
+    open_bookmark(page, "enable-gdocs-copy")
+    assert_unlocked(page)
+    assert page.alerts == ["Selecting and copying are unlocked on this page."]
+    assert page.url == url
 
 
 def test_own_this_page(page):
