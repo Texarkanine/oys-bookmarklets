@@ -1,0 +1,1 @@
+Docs draws on a canvas, so blocking its Ctrl+C handler copies nothing; we redirect to /mobilebasic. Not yet tried on a real Doc.
