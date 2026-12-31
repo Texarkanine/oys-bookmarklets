@@ -17,10 +17,17 @@ The build fails if a folder breaks these rules.
 ## Work on the site
 
 ```bash
+make            # preview the site, strict (same as `make docs`)
+make docs-dev   # preview without strict mode
+make build      # strict build, as CI runs it
+```
+
+To run the tests:
+
+```bash
 uv sync --all-groups
 uv run playwright install chromium
 uv run pytest
-uv run properdocs serve
 ```
 
 ## Releases
