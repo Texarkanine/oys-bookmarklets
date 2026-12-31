@@ -1,4 +1,4 @@
-# enable-gdocs-copy
+# Allow copy in Google Docs
 
 Opens the current Google Doc in a plain view where the browser's own Ctrl+C works.
 

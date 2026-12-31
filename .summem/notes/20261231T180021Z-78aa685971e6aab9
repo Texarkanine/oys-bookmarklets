@@ -1,0 +1,1 @@
+Keep the bookmark stamp free of spaces: Chromium percent-encodes them; '_', ':' and '/' stay readable.

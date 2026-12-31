@@ -20,12 +20,42 @@ def load(root):
     return {b.name: b for b in hook.load(root)}
 
 
-def test_url_round_trips_source():
+def test_url_is_a_readable_stamp_then_the_encoded_source():
     source = '(function () {\n  // 100% "quoted" #hash\n  return;\n})();\n'
-    url = hook.to_url(source)
-    assert url.startswith("javascript:")
-    assert not set(url) & set(' "\n#<>')
-    assert unquote(url[len("javascript:"):]) == source
+    url = hook.to_url(hook.Bookmarklet("a-b", "t", "s", "", "1.2.3"), source)
+    prefix = f"javascript:/*a-b_1.2.3_{hook.SITE_URL}bookmarklets/a-b/_*/"
+    assert url.startswith(prefix)
+    code = url[len(prefix):]
+    assert not set(code) & set(' "\n#<>')
+    assert unquote(code) == source
+    assert " " not in url
+
+
+def test_source_block_is_what_the_button_runs(tmp_path):
+    make(tmp_path, "a", {"a.js": "A()\n"})
+    item = load(tmp_path)["a"]
+    block = hook.page(item, {"a": "a"}).split("````javascript\n")[1].split("\n````")[0]
+    header, code = block.split("\n", 1)
+    assert hook.to_url(item, item.variants[None]) == f"javascript:{header}" + hook.quote(code + "\n", safe="!'()*-._~")
+
+
+def test_every_variant_button_is_stamped(tmp_path):
+    make(tmp_path, "a", {"a-firefox.js": "F()", "a-chrome.js": "C()"})
+    (tmp_path / ".release-please-manifest.json").write_text(json.dumps({"bookmarklets/a": "1.2.0"}))
+    assert hook.buttons(load(tmp_path)["a"]).count('href="javascript:/*a_1.2.0_https://') == 2
+
+
+@pytest.mark.parametrize("heading", [
+    "## 1.2.0 (2026-01-02)",
+    "## [1.2.0](https://example.test/compare/a-v1.1.0...a-v1.2.0) (2026-01-02)",
+])
+def test_stamp_carries_this_versions_release_date(heading):
+    changelog = f"# Changelog\n\n{heading}\n\n## 1.1.0 (2025-05-05)\n"
+    assert hook.Bookmarklet("a", "t", "s", "", "1.2.0", changelog).stamp == "a_1.2.0_2026-01-02"
+
+
+def test_site_url_matches_the_site_config():
+    assert f"site_url: {hook.SITE_URL}\n" in (hook.ROOT / "properdocs.yaml").read_text()
 
 
 def test_single_script_gets_one_button(tmp_path):
@@ -57,7 +87,8 @@ def test_bundle_runs_members_in_order(tmp_path):
     make(tmp_path, "all", {"all.bundle": "# comment\ntwo\n\none\n"})
     bundle = load(tmp_path)["all"]
     assert bundle.members == ["two", "one"]
-    assert bundle.variants == {None: "TWO()\n;\nONE() // trailing comment\n"}
+    assert bundle.variants == {
+        None: "/*two_unreleased*/\nTWO()\n;\n/*one_unreleased*/\nONE() // trailing comment\n"}
 
 
 def test_bundle_splits_per_browser_when_a_member_does(tmp_path):
@@ -65,8 +96,8 @@ def test_bundle_splits_per_browser_when_a_member_does(tmp_path):
     make(tmp_path, "two", {"two-firefox.js": "F()", "two-chrome.js": "C()"})
     make(tmp_path, "all", {"all.bundle": "one\ntwo\n"})
     assert load(tmp_path)["all"].variants == {
-        "chrome": "ONE()\n;\nC()\n",
-        "firefox": "ONE()\n;\nF()\n",
+        "chrome": "/*one_unreleased*/\nONE()\n;\n/*two_unreleased*/\nC()\n",
+        "firefox": "/*one_unreleased*/\nONE()\n;\n/*two_unreleased*/\nF()\n",
     }
 
 
@@ -104,6 +135,11 @@ def test_overview_lists_bundles_last(tmp_path):
     make(tmp_path, "zed", {"zed.js": "1"})
     listing = hook.catalog(hook.load(tmp_path))
     assert listing.index("## [zed]") < listing.index("## [a-bundle]")
+
+
+def test_buttons_are_named_by_the_readme_title(tmp_path):
+    make(tmp_path, "a", {"a.js": "1"}, readme="# Copy & paste\n\nDoes a.\n")
+    assert ">Copy &amp; paste</a>" in hook.buttons(load(tmp_path)["a"])
 
 
 def git(root, *args):
@@ -154,4 +190,6 @@ def test_released_bundle_uses_each_members_latest_release(tmp_path):
     release(tmp_path, "two-v1.0.0")
     (tmp_path / "bookmarklets/one/one.js").write_text("ONE2")
     release(tmp_path, "one-v1.0.1")
-    assert released(tmp_path)["all"].variants == {None: "ONE2\n;\nTWO\n"}
+    bundle = released(tmp_path)["all"]
+    assert hook.to_url(bundle, "").startswith("javascript:/*all_1.0.0_https://")
+    assert bundle.variants == {None: "/*one_1.0.1*/\nONE2\n;\n/*two_1.0.0*/\nTWO\n"}

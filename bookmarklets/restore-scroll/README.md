@@ -1,4 +1,4 @@
-# restore-scroll
+# Restore scrolling
 
 Lets you scroll a page that has locked scrolling.
 

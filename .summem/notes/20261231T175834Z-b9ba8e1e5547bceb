@@ -1,0 +1,1 @@
+Bookmark stamp is added by hooks/bookmarklets.py, not in scripts. Firefox hrefs keep its spaces; Chromium shows %20. Hook-only changes don't deploy until a release or a manual docs.yaml run.

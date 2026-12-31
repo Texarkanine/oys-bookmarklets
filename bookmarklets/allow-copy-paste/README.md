@@ -1,4 +1,4 @@
-# allow-copy-paste
+# Allow copy/paste
 
 Removes inline handlers that block copying and pasting.
 

@@ -23,6 +23,7 @@ from properdocs.structure.files import File
 ROOT = Path(__file__).resolve().parent.parent
 BROWSERS = {"chrome": "Chrome", "edge": "Edge", "firefox": "Firefox", "safari": "Safari"}
 CATALOG_MARKER = "<!-- catalog -->"
+SITE_URL = "https://texarkanine.github.io/oys-bookmarklets/"  # as site_url in properdocs.yaml
 
 
 class BuildError(Exception):
@@ -40,9 +41,25 @@ class Bookmarklet:
     variants: dict = field(default_factory=dict)  # browser (None = all) -> source
     members: list = field(default_factory=list)
 
+    @property
+    def stamp(self):
+        """Name, version and, once released, the release date from the changelog."""
+        parts = [self.name, self.version or "unreleased"]
+        heading = rf"^## \[?{re.escape(self.version or '')}\b.*\((\d{{4}}-\d\d-\d\d)\)\s*$"
+        released = self.version and re.search(heading, self.changelog, re.M)
+        if released:
+            parts.append(released[1])
+        return "_".join(parts)  # no spaces: Chromium shows them as %20
 
-def to_url(source):
-    return "javascript:" + quote(source, safe="!'()*-._~")
+    @property
+    def header(self):
+        """The comment that opens both the bookmark URL and the Source block."""
+        return f"/*{self.stamp}_{SITE_URL}bookmarklets/{self.name}/_*/"
+
+
+def to_url(item, source):
+    # The stamp stays unencoded so it can be read in the browser's "edit bookmark" box.
+    return f"javascript:{item.header}" + quote(source, safe="!'()*-._~")
 
 
 def _git(root, *args):
@@ -110,7 +127,7 @@ def _combine(bundle, found):
             source = member.variants.get(browser, member.variants.get(None))
             if source is None:
                 raise BuildError(f"{bundle.name}: {member.name} has no script for {browser}")
-            parts.append(source.rstrip("\n"))
+            parts.append(f"/*{member.stamp}*/\n" + source.rstrip("\n"))
         bundle.variants[browser] = "\n;\n".join(parts) + "\n"
 
 
@@ -154,28 +171,28 @@ def load(root=ROOT, released=None):
 def buttons(item):
     links = []
     for browser, source in item.variants.items():
-        label = item.name if browser is None else f"{item.name} ({BROWSERS[browser]})"
-        links.append(f'<a class="md-button md-button--primary bookmarklet" href="{html.escape(to_url(source))}" '
-                     f'title="Drag to your bookmarks bar">{label}</a>')
+        label = item.title if browser is None else f"{item.title} ({BROWSERS[browser]})"
+        links.append(f'<a class="md-button md-button--primary bookmarklet" href="{html.escape(to_url(item, source))}" '
+                     f'title="Drag to your bookmarks bar">{html.escape(label)}</a>')
     return f'<p class="bookmarklets">{" ".join(links)}</p>'
 
 
-def page(item):
+def page(item, titles):
     out = [f"# {item.title}", "", item.summary, "",
            "**Drag to your bookmarks bar:**", "", buttons(item), "",
            f"Version: {item.version or 'unreleased'}", "", item.body, ""]
     if item.members:
-        out += ["## Includes", ""] + [f"- [{m}](../{m}/index.md)" for m in item.members] + [""]
+        out += ["## Includes", ""] + [f"- [{titles[m]}](../{m}/index.md)" for m in item.members] + [""]
     for browser, source in item.variants.items():
         heading = "Source" if browser is None else f"Source for {BROWSERS[browser]}"
-        out += [f"## {heading}", "", "````javascript", source.rstrip("\n"), "````", ""]
+        out += [f"## {heading}", "", "````javascript", item.header, source.rstrip("\n"), "````", ""]
     return "\n".join(out)
 
 
 def catalog(items):
     items = sorted(items, key=lambda i: bool(i.members))  # bundles after what they bundle
     return "\n".join(
-        f"## [{i.name}](bookmarklets/{i.name}/index.md)\n\n{i.summary}\n\n{buttons(i)}\n" for i in items)
+        f"## [{i.title}](bookmarklets/{i.name}/index.md)\n\n{i.summary}\n\n{buttons(i)}\n" for i in items)
 
 
 def changelog_page(item):
@@ -184,21 +201,24 @@ def changelog_page(item):
 
 
 def on_files(files, config):
-    for item in load():
-        for filename, content in (("index.md", page(item)), ("changelog.md", changelog_page(item))):
+    items = load()
+    titles = {item.name: item.title for item in items}
+    for item in items:
+        for filename, content in (("index.md", page(item, titles)), ("changelog.md", changelog_page(item))):
             files.append(File.generated(config, f"bookmarklets/{item.name}/{filename}", content=content))
     return files
 
 
 def on_nav(nav, config, files):
-    """Name each bookmarklet's section as the bookmarklet, not as a prettified folder name."""
+    """Name each bookmarklet's section by its title, not as a prettified folder name."""
+    titles = {item.name: item.title for item in load()}
     def walk(entries):
         for entry in entries:
             if entry.is_section:
                 for child in entry.children:
                     parts = child.file.src_uri.split("/") if child.is_page else []
                     if parts[:1] == ["bookmarklets"] and parts[2:] == ["index.md"]:
-                        entry.title = parts[1]
+                        entry.title = titles[parts[1]]
                 walk(entry.children)
     walk(nav.items)
     return nav
