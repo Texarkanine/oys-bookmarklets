@@ -1,0 +1,56 @@
+{
+  "release-type": "simple",
+  "bump-minor-pre-major": true,
+  "include-component-in-tag": true,
+  "initial-version": "1.0.0",
+  "packages": {
+    "bookmarklets/allow-copy-paste": {
+      "component": "allow-copy-paste",
+      "exclude-paths": [
+        "bookmarklets/allow-copy-paste/.summem"
+      ]
+    },
+    "bookmarklets/allow-right-click": {
+      "component": "allow-right-click",
+      "exclude-paths": [
+        "bookmarklets/allow-right-click/.summem"
+      ]
+    },
+    "bookmarklets/disable-focus-api": {
+      "component": "disable-focus-api",
+      "exclude-paths": [
+        "bookmarklets/disable-focus-api/.summem"
+      ]
+    },
+    "bookmarklets/enable-gdocs-copy": {
+      "component": "enable-gdocs-copy",
+      "exclude-paths": [
+        "bookmarklets/enable-gdocs-copy/.summem"
+      ]
+    },
+    "bookmarklets/own-this-page": {
+      "component": "own-this-page",
+      "exclude-paths": [
+        "bookmarklets/own-this-page/.summem"
+      ]
+    },
+    "bookmarklets/remember-passwords": {
+      "component": "remember-passwords",
+      "exclude-paths": [
+        "bookmarklets/remember-passwords/.summem"
+      ]
+    },
+    "bookmarklets/restore-scroll": {
+      "component": "restore-scroll",
+      "exclude-paths": [
+        "bookmarklets/restore-scroll/.summem"
+      ]
+    },
+    "bookmarklets/view-passwords": {
+      "component": "view-passwords",
+      "exclude-paths": [
+        "bookmarklets/view-passwords/.summem"
+      ]
+    }
+  }
+}

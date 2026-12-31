@@ -1,0 +1,25 @@
+# Docs-build toolchain only; this repository publishes no Python package.
+#   uv sync --all-groups
+#   uv run properdocs serve
+#   uv run pytest
+
+[project]
+name = "oys-bookmarklets-docs"
+version = "0"
+description = "Docs-build toolchain for the bookmarklet site (not a published package)."
+requires-python = ">=3.11"
+
+[dependency-groups]
+docs = [
+    "properdocs ~= 1.6",
+    "mkdocs-material ~= 9.5",
+    "pymdown-extensions ~= 10.7",
+]
+dev = [
+    "pytest ~= 8.3",
+    "playwright ~= 1.50",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["hooks"]
