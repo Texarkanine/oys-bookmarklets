@@ -4,6 +4,8 @@
   "include-component-in-tag": true,
   "initial-version": "1.0.0",
   "pull-request-header": ":service_dog: I have created a release \\*bark\\* \\*woof\\*",
+  "separate-pull-requests": true,
+  "always-update": true,
   "packages": {
     "bookmarklets/allow-copy-paste": {
       "component": "allow-copy-paste",

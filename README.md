@@ -32,4 +32,10 @@ uv run pytest
 
 ## Releases
 
-Each folder is its own [release-please](https://github.com/googleapis/release-please) component, with tags such as `view-passwords-v1.0.0`. Use [Conventional Commits](https://www.conventionalcommits.org/). Merge pull requests without squashing, so each bookmarklet keeps its own changelog entries.
+Each folder is its own [release-please](https://github.com/googleapis/release-please) component with its own release pull request, changelog and tags such as `view-passwords-v1.0.0`.
+
+The deployed site builds each bookmarklet from its latest tag, so a change appears only when you merge that bookmarklet's release pull request. A bookmarklet with no release is not published. `own-this-page` uses the latest release of each member.
+
+Use [Conventional Commits](https://www.conventionalcommits.org/); only `feat` and `fix` cause a release. Merge without squashing, so each bookmarklet keeps its own changelog entries.
+
+Local preview shows your working copy. To preview what would be deployed, run `BOOKMARKLETS_SOURCE=released make`.

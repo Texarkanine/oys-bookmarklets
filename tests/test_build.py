@@ -1,5 +1,6 @@
 """The build hook: how bookmarklet folders become buttons."""
 import json
+import subprocess
 from urllib.parse import unquote
 
 import pytest
@@ -103,3 +104,54 @@ def test_overview_lists_bundles_last(tmp_path):
     make(tmp_path, "zed", {"zed.js": "1"})
     listing = hook.catalog(hook.load(tmp_path))
     assert listing.index("## [zed]") < listing.index("## [a-bundle]")
+
+
+def git(root, *args):
+    subprocess.run(["git", "-C", str(root), "-c", "user.name=t", "-c", "user.email=t@example.test",
+                    "-c", "commit.gpgsign=false", "-c", "tag.gpgsign=false", *args], check=True, capture_output=True)
+
+
+def release(root, *tags):
+    git(root, "add", "-A")
+    git(root, "commit", "-qm", "x", "--allow-empty")
+    for tag in tags:
+        git(root, "tag", tag)
+
+
+def released(root):
+    return {b.name: b for b in hook.load(root, released=True)}
+
+
+def test_released_build_reads_the_latest_tag_not_the_working_copy(tmp_path):
+    git(tmp_path, "init", "-q")
+    make(tmp_path, "a", {"a.js": "OLD"})
+    release(tmp_path, "a-v1.9.0")
+    (tmp_path / "bookmarklets/a/a.js").write_text("TAGGED")
+    (tmp_path / "bookmarklets/a/CHANGELOG.md").write_text("# Changelog\n\n## 1.10.0\n")
+    release(tmp_path, "a-v1.10.0")
+    (tmp_path / "bookmarklets/a/a.js").write_text("UNRELEASED")
+    found = released(tmp_path)["a"]
+    assert (found.version, found.variants) == ("1.10.0", {None: "TAGGED"})
+    assert "## 1.10.0" in found.changelog
+    assert load(tmp_path)["a"].variants == {None: "UNRELEASED"}
+
+
+def test_released_build_hides_what_was_never_released(tmp_path):
+    git(tmp_path, "init", "-q")
+    make(tmp_path, "a", {"a.js": "A"})
+    make(tmp_path, "b", {"b.js": "B"})
+    release(tmp_path, "a-v1.0.0")
+    assert list(released(tmp_path)) == ["a"]
+
+
+def test_released_bundle_uses_each_members_latest_release(tmp_path):
+    git(tmp_path, "init", "-q")
+    make(tmp_path, "one", {"one.js": "ONE"})
+    make(tmp_path, "two", {"two.js": "TWO"})
+    make(tmp_path, "all", {"all.bundle": "one\ntwo\n"})
+    release(tmp_path, "all-v1.0.0", "one-v1.0.0")
+    assert list(released(tmp_path)) == ["one"]  # the bundle waits for every member
+    release(tmp_path, "two-v1.0.0")
+    (tmp_path / "bookmarklets/one/one.js").write_text("ONE2")
+    release(tmp_path, "one-v1.0.1")
+    assert released(tmp_path)["all"].variants == {None: "ONE2\n;\nTWO\n"}
