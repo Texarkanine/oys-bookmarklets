@@ -16,12 +16,6 @@
         "bookmarklets/allow-right-click/.summem"
       ]
     },
-    "bookmarklets/disable-focus-api": {
-      "component": "disable-focus-api",
-      "exclude-paths": [
-        "bookmarklets/disable-focus-api/.summem"
-      ]
-    },
     "bookmarklets/enable-gdocs-copy": {
       "component": "enable-gdocs-copy",
       "exclude-paths": [

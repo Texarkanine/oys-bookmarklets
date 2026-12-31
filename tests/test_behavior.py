@@ -59,28 +59,6 @@ def test_allow_right_click(page):
         "document.querySelector('p').dispatchEvent(new MouseEvent('contextmenu', {bubbles: true, cancelable: true}))")
 
 
-def test_disable_focus_api(page):
-    page.set_content("""<input><script>
-      window.seen = [];
-      window.addEventListener('blur', () => seen.push('early window blur'));
-      window.onfocus = () => seen.push('onfocus');
-      document.addEventListener('visibilitychange', () => seen.push('visibility'));
-      document.querySelector('input').addEventListener('blur', () => seen.push('input'));
-    </script>""")
-    run(page, "disable-focus-api")
-    page.evaluate("""() => {
-      seen.length = 0;
-      window.addEventListener('blur', () => seen.push('late window blur'));
-      window.dispatchEvent(new Event('blur'));
-      window.dispatchEvent(new Event('focus'));
-      document.dispatchEvent(new Event('visibilitychange', {bubbles: true}));
-      const i = document.querySelector('input'); i.focus(); i.blur();
-    }""")
-    # A window listener that predates the bookmarklet cannot be silenced; see the README.
-    assert page.evaluate("seen") == ["early window blur", "input"]
-    assert page.evaluate("[document.hidden, document.visibilityState, document.hasFocus()]") == [False, "visible", True]
-
-
 @pytest.mark.parametrize("css", [
     "body { overflow: hidden }",
     "html { overflow: hidden }",
@@ -120,5 +98,4 @@ def test_own_this_page(page):
     run(page, "own-this-page")
     assert page.get_attribute("form", "autocomplete") == "on"
     assert page.evaluate("document.querySelector('p').oncopy === null")
-    assert page.evaluate("document.hasFocus()")
     assert page.evaluate("getComputedStyle(document.body).overflowY") == "visible"

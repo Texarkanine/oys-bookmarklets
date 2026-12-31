@@ -1,1 +1,0 @@
-Chromium fires window's own focus/blur listeners in registration order, even vs a later capture listener: a bookmarklet cannot silence earlier window listeners.

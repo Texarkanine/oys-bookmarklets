@@ -1,0 +1,1 @@
+No focus/blur bookmarklet, by operator choice (a userscript does it): a bookmarklet can't silence earlier window listeners, and the document.open() swap breaks React-style sites.
