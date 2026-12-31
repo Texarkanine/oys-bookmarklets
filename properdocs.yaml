@@ -1,0 +1,65 @@
+site_name: OYS Bookmarklets
+site_description: Bookmarklets you can drag to your bookmarks bar.
+site_url: https://texarkanine.github.io/oys-bookmarklets/
+site_author: Texarkanine
+repo_url: https://github.com/Texarkanine/oys-bookmarklets
+repo_name: Texarkanine/oys-bookmarklets
+
+docs_dir: docs
+site_dir: site
+strict: true
+
+validation:
+  omitted_files: warn
+  absolute_links: warn
+  unrecognized_links: warn
+  anchors: warn
+
+theme:
+  name: material
+  features:
+    - navigation.indexes
+    - navigation.top
+    - search.highlight
+    - content.code.copy
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: custom
+      accent: custom
+      toggle:
+        icon: material/brightness-7
+        name: Switch to dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: custom
+      accent: custom
+      toggle:
+        icon: material/brightness-4
+        name: Switch to light mode
+  icon:
+    repo: fontawesome/brands/github
+    logo: fontawesome/solid/bookmark
+
+hooks:
+  - hooks/bookmarklets.py
+
+extra_css:
+  - stylesheets/extra.css
+
+plugins:
+  - search
+  # not strict: the deployed site omits unreleased bookmarklets that .pages names
+  - awesome-pages:
+      strict: false
+
+markdown_extensions:
+  - tables
+  - admonition
+  - toc:
+      permalink: true
+  - pymdownx.highlight
+  - pymdownx.superfences
+
+extra:
+  generator: false
