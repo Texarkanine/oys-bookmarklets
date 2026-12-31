@@ -12,7 +12,13 @@ Run it before you type your password. Some sites need their `onsubmit` handler t
 
 ## Also check your browser settings
 
-This bookmarklet changes the page only. If password saving is off in your browser, turn it on.
+Three things can stop your browser from saving a password:
+
+1. The site tells the browser not to save it. This bookmarklet changes that.
+2. You told the browser never to save it for this site. Remove the site from the list.
+3. Password saving is off for all sites. Turn it on.
+
+The bookmarklet cannot change 2 or 3. Use the steps for your browser.
 
 ### Chrome
 
@@ -46,7 +52,22 @@ Microsoft's article does not include these steps. They come from a [community an
 
 Mozilla's instructions: [Password Manager in Firefox](https://support.mozilla.org/en-US/kb/password-manager-remember-delete-edit-logins).
 
-[LibreWolf](https://codeberg.org/librewolf/settings/src/branch/master/librewolf.cfg), which is based on Firefox, turns password saving off by default. To turn it on:
+### LibreWolf, Tor Browser and Mullvad Browser
+
+These browsers are based on Firefox, and they turn password saving off for all sites. In Firefox, the setting is `signon.rememberSignons`.
+
+**LibreWolf** ([its settings file](https://codeberg.org/librewolf/settings/src/branch/master/librewolf.cfg)):
 
 1. Go to `about:config`.
 2. Set `signon.rememberSignons` to `true`.
+
+**Tor Browser** turns saving off so that it does not keep this data on disk ([its settings file](https://gitlab.torproject.org/tpo/applications/tor-browser/-/blob/HEAD/browser/app/profile/001-base-profile.js)). If you turn it on, you lose some of that protection. A separate password manager is a safer choice. To turn it on:
+
+1. Go to `about:config`.
+2. Set `signon.rememberSignons` to `true`.
+3. In **Settings**, turn off **Always use private browsing mode**.
+4. Restart the browser.
+
+These steps come from a [2023 answer on the Tor Project Forum](https://forum.torproject.org/t/how-to-re-enable-login-saving-on-tor-browser-desktop/7926).
+
+**Mullvad Browser** locks the setting off. You cannot change it in `about:config`. Use a separate password manager.
