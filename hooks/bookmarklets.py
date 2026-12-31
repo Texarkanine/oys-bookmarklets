@@ -23,6 +23,7 @@ from properdocs.structure.files import File
 ROOT = Path(__file__).resolve().parent.parent
 BROWSERS = {"chrome": "Chrome", "edge": "Edge", "firefox": "Firefox", "safari": "Safari"}
 CATALOG_MARKER = "<!-- catalog -->"
+SITE_URL = "https://texarkanine.github.io/oys-bookmarklets/"  # as site_url in properdocs.yaml
 
 
 class BuildError(Exception):
@@ -40,9 +41,20 @@ class Bookmarklet:
     variants: dict = field(default_factory=dict)  # browser (None = all) -> source
     members: list = field(default_factory=list)
 
+    @property
+    def stamp(self):
+        """Name, version and, once released, the release date from the changelog."""
+        parts = [f"{self.name} {self.version or 'unreleased'}"]
+        heading = rf"^## \[?{re.escape(self.version or '')}\b.*\((\d{{4}}-\d\d-\d\d)\)\s*$"
+        released = self.version and re.search(heading, self.changelog, re.M)
+        if released:
+            parts.append(released[1])
+        return " - ".join(parts)
 
-def to_url(source):
-    return "javascript:" + quote(source, safe="!'()*-._~")
+
+def to_url(item, source):
+    # The stamp stays unencoded so it can be read in the browser's "edit bookmark" box.
+    return f"javascript:/* {item.stamp} - {SITE_URL}bookmarklets/{item.name}/ */" + quote(source, safe="!'()*-._~")
 
 
 def _git(root, *args):
@@ -110,7 +122,7 @@ def _combine(bundle, found):
             source = member.variants.get(browser, member.variants.get(None))
             if source is None:
                 raise BuildError(f"{bundle.name}: {member.name} has no script for {browser}")
-            parts.append(source.rstrip("\n"))
+            parts.append(f"/* {member.stamp} */\n" + source.rstrip("\n"))
         bundle.variants[browser] = "\n;\n".join(parts) + "\n"
 
 
@@ -155,7 +167,7 @@ def buttons(item):
     links = []
     for browser, source in item.variants.items():
         label = item.name if browser is None else f"{item.name} ({BROWSERS[browser]})"
-        links.append(f'<a class="md-button md-button--primary bookmarklet" href="{html.escape(to_url(source))}" '
+        links.append(f'<a class="md-button md-button--primary bookmarklet" href="{html.escape(to_url(item, source))}" '
                      f'title="Drag to your bookmarks bar">{label}</a>')
     return f'<p class="bookmarklets">{" ".join(links)}</p>'
 

@@ -4,7 +4,7 @@ from playwright.sync_api import sync_playwright
 
 import bookmarklets as hook
 
-URLS = {b.name: hook.to_url(b.variants[None]) for b in hook.load(hook.ROOT)}
+URLS = {b.name: hook.to_url(b, b.variants[None]) for b in hook.load(hook.ROOT)}
 
 
 @pytest.fixture(scope="module")

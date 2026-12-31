@@ -14,6 +14,8 @@ Bookmarklets you can drag to your bookmarks bar: <https://texarkanine.github.io/
 
 The build fails if a folder breaks these rules.
 
+Each bookmark starts with a `/* <name> <version> - <release date> - <page URL> */` comment. The build adds it from the release, so do not write a version in the script.
+
 ## Work on the site
 
 ```bash
