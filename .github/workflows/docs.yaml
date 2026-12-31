@@ -19,7 +19,7 @@ concurrency:
 
 jobs:
   build:
-    uses: ./.github/workflows/reusable-docs-build.yml
+    uses: ./.github/workflows/reusable-docs-build.yaml
     with:
       upload-pages-artifact: true
 
