@@ -4,7 +4,8 @@ from playwright.sync_api import sync_playwright
 
 import bookmarklets as hook
 
-URLS = {b.name: hook.to_url(b, b.variants[None]) for b in hook.load(hook.ROOT)}
+SOURCES = {b.name: b.variants[None] for b in hook.load(hook.ROOT)}
+URLS = {b.name: hook.to_url(b, SOURCES[b.name]) for b in hook.load(hook.ROOT)}
 
 
 @pytest.fixture(scope="module")
@@ -92,10 +93,53 @@ def test_enable_gdocs_copy_elsewhere_says_so(page):
     assert page.alerts == ["Open a Google Doc first, then run this bookmarklet."]
 
 
+def drag_across(page, selector):
+    box = page.locator(selector).bounding_box()
+    y = box["y"] + box["height"] / 2
+    page.mouse.move(box["x"] + 1, y)
+    page.mouse.down()
+    page.mouse.move(box["x"] + box["width"] - 1, y, steps=5)
+    page.mouse.up()
+    return page.evaluate("getSelection().toString()")
+
+
+@pytest.mark.parametrize("html", [
+    "<style>body { user-select: none }</style><p>secret words</p>",
+    "<style>#a p.b { user-select: none !important }</style><div id=a><p class=b>secret words</p></div>",
+    "<p style='user-select: none !important'>secret words</p>",
+    "<p onselectstart='return false'>secret words</p>",
+    "<p>secret words</p><script>document.addEventListener('selectstart', e => e.preventDefault())</script>",
+    "<p>secret words</p><script>window.onselectstart = () => false</script>",
+])
+def test_allow_text_selection(page, html):
+    page.set_content("<style>p { width: max-content; font-size: 30px }</style>" + html)
+    assert drag_across(page, "p") == ""
+    run(page, "allow-text-selection")
+    assert "secret" in drag_across(page, "p")
+
+
+def test_allow_text_selection_under_trusted_types_shadow_roots_and_frames(page):
+    page.route("**/*", lambda r: r.fulfill(
+        content_type="text/html",
+        headers={"Content-Security-Policy": "require-trusted-types-for 'script'"},
+        body="<p>x</p>" if "frame" in r.request.url else
+        "<div id=host></div><iframe src=/frame></iframe><script>"
+        "host.attachShadow({mode: 'open'}).appendChild(document.createElement('p'))</script>"))
+    page.goto("https://example.test/")
+    frame = page.frames[1]
+    frame.wait_for_selector("p")
+    # Trusted Types blocks a javascript: URL that page script navigates to (not a clicked bookmark), so run the source.
+    page.evaluate(SOURCES["allow-text-selection"].rstrip().rstrip(";"))
+    style = "getComputedStyle({}).userSelect"
+    assert page.evaluate(style.format("host.shadowRoot.querySelector('p')")) == "text"
+    assert frame.evaluate(style.format("document.querySelector('p')")) == "text"
+
+
 def test_own_this_page(page):
     page.set_content("""<style>body { overflow: hidden }</style>
-      <form autocomplete="off"><input></form><p oncopy="return false">x</p>""")
+      <form autocomplete="off"><input></form><p oncopy="return false" style="user-select: none">x</p>""")
     run(page, "own-this-page")
     assert page.get_attribute("form", "autocomplete") == "on"
     assert page.evaluate("document.querySelector('p').oncopy === null")
     assert page.evaluate("getComputedStyle(document.body).overflowY") == "visible"
+    assert page.evaluate("getComputedStyle(document.querySelector('p')).userSelect") == "text"

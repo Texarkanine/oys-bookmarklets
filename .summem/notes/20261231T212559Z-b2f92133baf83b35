@@ -1,0 +1,1 @@
+Adding a bundle member: merge its release PR before the bundle's, or the released site drops the whole bundle until the member has a tag.
