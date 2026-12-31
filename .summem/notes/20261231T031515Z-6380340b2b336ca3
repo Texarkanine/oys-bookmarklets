@@ -1,0 +1,1 @@
+Deploys build each bookmarklet from its latest <name>-v* tag, labelled YYYY-MM-DD-hash (release-please is semver only); keep separate release PRs. Working-copy preview is the default.
