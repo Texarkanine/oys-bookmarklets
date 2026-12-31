@@ -1,0 +1,1 @@
+One click opens /mobilebasic in a new tab and unlocks it from the opener. Listeners added that way stop working if the opener tab closes or navigates; the stylesheet stays.
