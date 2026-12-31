@@ -10,6 +10,7 @@ By default pages are built from the working copy. With BOOKMARKLETS_SOURCE=relea
 bookmarklet with no tag is left out.
 """
 import html
+import json
 import os
 import re
 import subprocess
@@ -48,30 +49,17 @@ def _git(root, *args):
     return subprocess.run(["git", "-C", str(root), *args], check=True, capture_output=True, encoding="utf-8").stdout
 
 
-def _releases(root, name):
-    """Return {semver: (label, tag)} for *name*, oldest first.
-
-    release-please can only number releases in semver. Readers care about how recent
-    a release is, so its label is the tagged commit's date and short hash.
-    """
+def _latest_release(root, name):
+    """Return (version, tag) for the highest release tag of *name*, or None."""
     found = []
     for tag in _git(root, "tag", "--list", f"{name}-v*").split():
         match = re.fullmatch(re.escape(name) + r"-v(\d+)\.(\d+)\.(\d+)", tag)
         if match:
             found.append((tuple(map(int, match.groups())), tag))
-    return {".".join(map(str, version)): (_git(root, "log", "-1", "--format=%cs-%h", tag).strip(), tag)
-            for version, tag in sorted(found)}
-
-
-def _date_headings(changelog, releases):
-    """Replace release-please's '## [1.2.3](url) (date)' headings with release labels."""
-    def heading(match):
-        hashes, version, url = match.group(1, 2, 3)
-        if version not in releases:
-            return match.group(0)
-        label = releases[version][0]
-        return f"{hashes} [{label}]{url}" if url else f"{hashes} {label}"
-    return re.sub(r"^(##+) \[?(\d+\.\d+\.\d+)(?:\](\([^)]*\)))? \(\d{4}-\d\d-\d\d\)$", heading, changelog, flags=re.M)
+    if not found:
+        return None
+    version, tag = max(found)
+    return ".".join(map(str, version)), tag
 
 
 def _files_at(root, tag, name):
@@ -130,20 +118,19 @@ def load(root=ROOT, released=None):
     root = Path(root)
     if released is None:
         released = os.environ.get("BOOKMARKLETS_SOURCE") == "released"
+    manifest = root / ".release-please-manifest.json"
+    versions = json.loads(manifest.read_text()) if manifest.is_file() else {}
     found = {}
     for folder in sorted(p for p in (root / "bookmarklets").iterdir() if p.is_dir()):
         name = folder.name
         if released:
-            releases = _releases(root, name)
-            if not releases:
+            release = _latest_release(root, name)
+            if not release:
                 continue
-            version, tag = list(releases.values())[-1]
-            files = _files_at(root, tag, name)
-            changelog = _date_headings(files.get("CHANGELOG.md", ""), releases)
+            version, files = release[0], _files_at(root, release[1], name)
         else:
-            version, files = None, _files_on_disk(folder)
-            changelog = files.get("CHANGELOG.md", "")
-        item = Bookmarklet(name, *_read_readme(name, files), version, changelog)
+            version, files = versions.get(f"bookmarklets/{name}"), _files_on_disk(folder)
+        item = Bookmarklet(name, *_read_readme(name, files), version, files.get("CHANGELOG.md", ""))
         item.variants = _scripts(name, files)
         bundle = files.get(f"{name}.bundle")
         if bundle is not None:
@@ -176,7 +163,7 @@ def buttons(item):
 def page(item):
     out = [f"# {item.title}", "", item.summary, "",
            "**Drag to your bookmarks bar:**", "", buttons(item), "",
-           f"Released: {item.version}" if item.version else "Unreleased working copy", "", item.body, ""]
+           f"Version: {item.version or 'unreleased'}", "", item.body, ""]
     if item.members:
         out += ["## Includes", ""] + [f"- [{m}](../{m}/index.md)" for m in item.members] + [""]
     for browser, source in item.variants.items():

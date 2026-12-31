@@ -1,6 +1,5 @@
 """The build hook: how bookmarklet folders become buttons."""
 import json
-import re
 import subprocess
 from urllib.parse import unquote
 
@@ -77,6 +76,14 @@ def test_bundle_rejects_unknown_member(tmp_path):
         hook.load(tmp_path)
 
 
+def test_version_comes_from_release_manifest(tmp_path):
+    make(tmp_path, "a", {"a.js": "1"})
+    make(tmp_path, "b", {"b.js": "1"})
+    (tmp_path / ".release-please-manifest.json").write_text(json.dumps({"bookmarklets/a": "1.2.0"}))
+    found = load(tmp_path)
+    assert (found["a"].version, found["b"].version) == ("1.2.0", None)
+
+
 def test_every_folder_is_registered_for_release():
     names = {b.name for b in hook.load(hook.ROOT)}
     config = json.loads((hook.ROOT / "release-please-config.json").read_text())
@@ -124,8 +131,8 @@ def test_released_build_reads_the_latest_tag_not_the_working_copy(tmp_path):
     release(tmp_path, "a-v1.10.0")
     (tmp_path / "bookmarklets/a/a.js").write_text("UNRELEASED")
     found = released(tmp_path)["a"]
-    assert found.variants == {None: "TAGGED"}
-    assert re.fullmatch(r"\d{4}-\d\d-\d\d-[0-9a-f]{7,}", found.version)
+    assert (found.version, found.variants) == ("1.10.0", {None: "TAGGED"})
+    assert "## 1.10.0" in found.changelog
     assert load(tmp_path)["a"].variants == {None: "UNRELEASED"}
 
 
@@ -148,29 +155,3 @@ def test_released_bundle_uses_each_members_latest_release(tmp_path):
     (tmp_path / "bookmarklets/one/one.js").write_text("ONE2")
     release(tmp_path, "one-v1.0.1")
     assert released(tmp_path)["all"].variants == {None: "ONE2\n;\nTWO\n"}
-
-
-def test_releases_are_named_by_date_and_commit_not_semver(tmp_path):
-    git(tmp_path, "init", "-q")
-    make(tmp_path, "a", {"a.js": "1"})
-    release(tmp_path, "a-v1.0.0")
-    (tmp_path / "bookmarklets/a/CHANGELOG.md").write_text(
-        "# Changelog\n\n## [1.0.1](https://example.test/compare) (2000-01-01)\n\n* two\n\n## 1.0.0 (2000-01-01)\n")
-    release(tmp_path, "a-v1.0.1")
-    found = released(tmp_path)["a"]
-    first = released_label(tmp_path, "a-v1.0.0")
-    assert found.version == released_label(tmp_path, "a-v1.0.1") != first
-    assert f"## [{found.version}](https://example.test/compare)\n" in found.changelog
-    assert f"## {first}\n" in found.changelog
-    assert "1.0." not in found.changelog
-
-
-def test_working_copy_is_not_labelled_as_a_release(tmp_path):
-    make(tmp_path, "a", {"a.js": "1"})
-    assert load(tmp_path)["a"].version is None
-
-
-def released_label(root, tag):
-    out = subprocess.run(["git", "-C", str(root), "log", "-1", "--format=%cs-%h", tag],
-                         check=True, capture_output=True, text=True)
-    return out.stdout.strip()

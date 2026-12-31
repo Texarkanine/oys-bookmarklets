@@ -34,8 +34,6 @@ uv run pytest
 
 Each folder is its own [release-please](https://github.com/googleapis/release-please) component with its own release pull request, changelog and tags such as `view-passwords-v1.0.0`.
 
-The site dates each release as `YYYY-MM-DD-<commit>`. The semver in tag names is only there because release-please requires it.
-
 The deployed site builds each bookmarklet from its latest tag, so a change appears only when you merge that bookmarklet's release pull request. A bookmarklet with no release is not published. `own-this-page` uses the latest release of each member.
 
 Use [Conventional Commits](https://www.conventionalcommits.org/); only `feat` and `fix` cause a release. Merge without squashing, so each bookmarklet keeps its own changelog entries.
