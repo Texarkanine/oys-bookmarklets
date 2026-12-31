@@ -96,3 +96,10 @@ def test_summary_is_only_the_first_paragraph(tmp_path):
     make(tmp_path, "a", {"a.js": "1"}, readme="# a\n\nFirst\nparagraph.\n\n## More\n\n- one\n- two\n")
     found = load(tmp_path)["a"]
     assert (found.summary, found.body) == ("First paragraph.", "## More\n\n- one\n- two")
+
+
+def test_overview_lists_bundles_last(tmp_path):
+    make(tmp_path, "a-bundle", {"a-bundle.bundle": "zed\n"})
+    make(tmp_path, "zed", {"zed.js": "1"})
+    listing = hook.catalog(hook.load(tmp_path))
+    assert listing.index("## [zed]") < listing.index("## [a-bundle]")

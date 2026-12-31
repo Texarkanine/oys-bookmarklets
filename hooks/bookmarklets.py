@@ -127,6 +127,7 @@ def page(item):
 
 
 def catalog(items):
+    items = sorted(items, key=lambda i: bool(i.members))  # bundles after what they bundle
     return "\n".join(
         f"## [{i.name}](bookmarklets/{i.name}.md)\n\n{i.summary}\n\n{buttons(i)}\n" for i in items)
 

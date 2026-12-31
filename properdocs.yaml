@@ -44,6 +44,7 @@ extra_css:
 
 plugins:
   - search
+  - awesome-pages
 
 markdown_extensions:
   - tables
