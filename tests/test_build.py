@@ -129,6 +129,11 @@ def test_overview_lists_bundles_last(tmp_path):
     assert listing.index("## [zed]") < listing.index("## [a-bundle]")
 
 
+def test_buttons_are_named_by_the_readme_title(tmp_path):
+    make(tmp_path, "a", {"a.js": "1"}, readme="# Copy & paste\n\nDoes a.\n")
+    assert ">Copy &amp; paste</a>" in hook.buttons(load(tmp_path)["a"])
+
+
 def git(root, *args):
     subprocess.run(["git", "-C", str(root), "-c", "user.name=t", "-c", "user.email=t@example.test",
                     "-c", "commit.gpgsign=false", "-c", "tag.gpgsign=false", *args], check=True, capture_output=True)

@@ -1,4 +1,4 @@
-# own-this-page
+# Own this page
 
 Takes back control of a page in one click.
 

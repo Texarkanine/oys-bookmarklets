@@ -4,7 +4,7 @@ Bookmarklets you can drag to your bookmarks bar: <https://texarkanine.github.io/
 
 ## Add a bookmarklet
 
-1. Create `bookmarklets/<name>/README.md`. Start it with `# <name>`, a blank line, and a one-paragraph summary.
+1. Create `bookmarklets/<name>/README.md`. Start it with `# <display name>`, a blank line, and a one-paragraph summary. The display name labels the button and becomes the bookmark's name.
 2. Add one of these beside it:
    - `<name>.js` for one script that works everywhere
    - `<name>-<browser>.js` for each browser (`chrome`, `edge`, `firefox`, `safari`)

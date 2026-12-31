@@ -1,4 +1,4 @@
-# view-passwords
+# View passwords
 
 Shows the text in every password field on the page.
 

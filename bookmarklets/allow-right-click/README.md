@@ -1,4 +1,4 @@
-# allow-right-click
+# Allow right-click
 
 Brings back the right-click menu, copy and paste on pages that block them.
 

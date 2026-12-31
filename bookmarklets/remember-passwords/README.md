@@ -1,4 +1,4 @@
-# remember-passwords
+# Remember passwords
 
 Lets the browser offer to save a password on forms that try to stop it.
 

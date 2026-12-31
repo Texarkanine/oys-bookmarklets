@@ -166,18 +166,18 @@ def load(root=ROOT, released=None):
 def buttons(item):
     links = []
     for browser, source in item.variants.items():
-        label = item.name if browser is None else f"{item.name} ({BROWSERS[browser]})"
+        label = item.title if browser is None else f"{item.title} ({BROWSERS[browser]})"
         links.append(f'<a class="md-button md-button--primary bookmarklet" href="{html.escape(to_url(item, source))}" '
-                     f'title="Drag to your bookmarks bar">{label}</a>')
+                     f'title="Drag to your bookmarks bar">{html.escape(label)}</a>')
     return f'<p class="bookmarklets">{" ".join(links)}</p>'
 
 
-def page(item):
+def page(item, titles):
     out = [f"# {item.title}", "", item.summary, "",
            "**Drag to your bookmarks bar:**", "", buttons(item), "",
            f"Version: {item.version or 'unreleased'}", "", item.body, ""]
     if item.members:
-        out += ["## Includes", ""] + [f"- [{m}](../{m}/index.md)" for m in item.members] + [""]
+        out += ["## Includes", ""] + [f"- [{titles[m]}](../{m}/index.md)" for m in item.members] + [""]
     for browser, source in item.variants.items():
         heading = "Source" if browser is None else f"Source for {BROWSERS[browser]}"
         out += [f"## {heading}", "", "````javascript", source.rstrip("\n"), "````", ""]
@@ -187,7 +187,7 @@ def page(item):
 def catalog(items):
     items = sorted(items, key=lambda i: bool(i.members))  # bundles after what they bundle
     return "\n".join(
-        f"## [{i.name}](bookmarklets/{i.name}/index.md)\n\n{i.summary}\n\n{buttons(i)}\n" for i in items)
+        f"## [{i.title}](bookmarklets/{i.name}/index.md)\n\n{i.summary}\n\n{buttons(i)}\n" for i in items)
 
 
 def changelog_page(item):
@@ -196,21 +196,24 @@ def changelog_page(item):
 
 
 def on_files(files, config):
-    for item in load():
-        for filename, content in (("index.md", page(item)), ("changelog.md", changelog_page(item))):
+    items = load()
+    titles = {item.name: item.title for item in items}
+    for item in items:
+        for filename, content in (("index.md", page(item, titles)), ("changelog.md", changelog_page(item))):
             files.append(File.generated(config, f"bookmarklets/{item.name}/{filename}", content=content))
     return files
 
 
 def on_nav(nav, config, files):
-    """Name each bookmarklet's section as the bookmarklet, not as a prettified folder name."""
+    """Name each bookmarklet's section by its title, not as a prettified folder name."""
+    titles = {item.name: item.title for item in load()}
     def walk(entries):
         for entry in entries:
             if entry.is_section:
                 for child in entry.children:
                     parts = child.file.src_uri.split("/") if child.is_page else []
                     if parts[:1] == ["bookmarklets"] and parts[2:] == ["index.md"]:
-                        entry.title = parts[1]
+                        entry.title = titles[parts[1]]
                 walk(entry.children)
     walk(nav.items)
     return nav
