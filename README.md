@@ -36,6 +36,11 @@ Each folder is its own [release-please](https://github.com/googleapis/release-pl
 
 The deployed site builds each bookmarklet from its latest tag, so a change appears only when you merge that bookmarklet's release pull request. A bookmarklet with no release is not published. `own-this-page` uses the latest release of each member.
 
-Use [Conventional Commits](https://www.conventionalcommits.org/); only `feat` and `fix` cause a release. Merge without squashing, so each bookmarklet keeps its own changelog entries.
+Use [Conventional Commits](https://www.conventionalcommits.org/); only `feat` and `fix` cause a release.
+
+### How to merge
+
+- **release-please pull requests:** rebase-merge.
+- **Feature pull requests:** squash-merge. The pull request title becomes the changelog entry of every bookmarklet the pull request touches, so change one bookmarklet per pull request.
 
 Local preview shows your working copy. To preview what would be deployed, run `BOOKMARKLETS_SOURCE=released make`.
